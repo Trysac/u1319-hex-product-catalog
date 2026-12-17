@@ -1,53 +1,48 @@
 # hex-product-catalog
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![CI](https://github.com/Trysac/u1319-hex-product-catalog/actions/workflows/ci.yml/badge.svg)](https://github.com/Trysac/u1319-hex-product-catalog/actions/workflows/ci.yml)
+Hexagonal product catalog whose domain is portable between frameworks: a framework-free
+Java 21 domain, two interchangeable inbound HTTP adapters (the JDK `HttpServer` and Javalin),
+and a measured startup and memory comparison. MIT licensed, open source.
 
-Hexagonal product catalog whose domain is portable between frameworks, with two inbound adapters and a measured startup and memory comparison
+## Public API
 
-## Problem
-
-Describe in two or three sentences the concrete problem this utility solves, who hits it, and what
-they do today without it. Replace this paragraph when the first real feature lands.
-
-## Install
-
-Maven coordinates `io.github.trysac:hex-product-catalog`. Until it is published to Maven Central, build
-it from a release tag with `mvn install`, then declare:
-
-```xml
-<dependency>
-  <groupId>io.github.trysac</groupId>
-  <artifactId>hex-product-catalog</artifactId>
-  <version>0.1.0</version>
-</dependency>
-```
-
-Requires Java 21 or newer. No dependencies outside the standard library.
+- Use cases: `AddProduct`, `FindProduct`, `ListCategory`
+- Port: `ProductRepository` (outbound, implemented by the in-memory adapter)
+- HTTP: `GET /products/{sku}` (200 or 404), `POST /products` (201 or 400)
 
 ## Usage
 
 ```java
-import io.github.trysac.hex_product_catalog.Text;
-
-// normalize trims surrounding whitespace and lower-cases the text.
-String name = Text.normalize("  Hello World "); // "hello world"
-
-// Blank input is rejected explicitly instead of returning an empty string.
-Text.normalize("   "); // throws BlankInputException ("input is blank")
+var catalog = CatalogBootstrap.catalog();
+catalog.addProduct().handle(new AddProduct.Command(
+    new Sku("ABC-1234"), "Cordless drill",
+    new BigDecimal("9.99"), new CategoryId("tools")));
+Javalin app = CatalogBootstrap.startJavalinServer(7000);
 ```
 
-## Documentation
+## Layers
 
-- [Architecture](docs/ARCHITECTURE.md) and [decisions](docs/decisions/)
-- [Testing](docs/TESTING.md) and [security](docs/SECURITY.md)
-- [Project record](docs/PROJECT.md) and [stack](docs/STACK.md)
-- [Changelog](CHANGELOG.md) and [contributing guide](CONTRIBUTING.md)
+| Package | Content |
+|---|---|
+| `io.github.trysac.hex_product_catalog.domain` | Pure Java 21: `Product`, `Category`, `Sku`, `CategoryId`, sealed domain events |
+| `io.github.trysac.hex_product_catalog.application` | Use cases and outbound ports (`ProductRepository`, `DomainEventPublisher`) |
+| `io.github.trysac.hex_product_catalog.adapters` | Inbound web (JDK `HttpServer`, Javalin) and outbound persistence (in-memory) |
+| `io.github.trysac.hex_product_catalog.bootstrap` | Wiring and startup |
+
+Dependencies always point inward; ArchUnit tests in `src/test` enforce it.
 
 ## How to verify
 
-Run `make ci` from the repository root. It runs the same gate as the factory and CI, and it must pass before a pull request.
+```bash
+mvn dependency:go-offline
+mvn test
+java scripts/Check.java
+```
 
-## License
+`mvn test` runs the domain and application unit tests, the adapter contract tests (loopback
+only, no Docker and no network beyond `localhost`) and the ArchUnit layer rules. `java
+scripts/Check.java` additionally runs format, lint, coverage (>= 80%), documentation, secret
+scan and vulnerability checks.
 
-[MIT](LICENSE) (c) 2026 Miguel Gomez
+See `docs/dominio.md` for the ubiquitous-language glossary and `docs/PROJECT.md` for the
+adapter benchmark methodology.
