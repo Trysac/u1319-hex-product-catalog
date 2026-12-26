@@ -77,3 +77,4 @@ Total: $1.8312. Prices: huawei line, as measured by its adapter. Providers serve
 | 0 | format ok, lint failed, format ok, lint ok, semgrep ok, tests ok, docs ok, secrets ok, audit ok, osv ok |
 | 1 | format ok, lint ok, semgrep ok, tests failed, format ok, lint ok, semgrep ok, tests ok, docs ok, secrets ok, audit ok, osv ok |
 | 2 | format ok, lint ok, semgrep ok, tests failed |
+| 3 | run by hand on 2026-12-26, on Linux: every gate ok |
